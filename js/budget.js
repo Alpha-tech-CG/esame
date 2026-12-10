@@ -4,8 +4,7 @@
 
    Astuce : on donne à chaque budget un identifiant de document
    déterministe « uid_année_mois » (ex. "abc123_2026_11"). Ainsi,
-   lire ou enregistrer le budget d'un mois est direct, sans requête
-   ni index, et il ne peut pas y avoir de doublon pour un mois.
+   il ne peut pas y avoir deux budgets pour le même mois.
    ============================================================ */
 
 // Construit l'identifiant du document budget pour un mois donné.
@@ -14,13 +13,27 @@ function budgetDocId(uid, month, year) {
 }
 
 // Récupère le budget d'un mois/année (ou null s'il n'existe pas).
+//
+// Pourquoi une RECHERCHE et pas une lecture directe du document ?
+// Les règles Firestore vérifient le champ userId du document lu.
+// Si le budget du mois n'existe pas encore (ex. le 1er du mois),
+// il n'y a pas de document à vérifier : la lecture directe est
+// REFUSÉE (« Missing or insufficient permissions »). Une recherche
+// sur ses propres budgets (userId == moi), elle, est toujours
+// autorisée : s'il n'y a pas de budget, elle renvoie juste une
+// liste vide. Un utilisateur a peu de budgets (un par mois), donc
+// on filtre le mois voulu dans le code.
 async function getBudget(month, year) {
   const uid = currentUser().uid;
-  const doc = await window.db
+  const snap = await window.db
     .collection("budgets")
-    .doc(budgetDocId(uid, month, year))
+    .where("userId", "==", uid)
     .get();
-  return doc.exists ? doc.data() : null; // { amount, budget_month, budget_year } ou null
+  const doc = snap.docs.find((d) => {
+    const b = d.data();
+    return b.budget_month === month && b.budget_year === year;
+  });
+  return doc ? doc.data() : null; // { amount, budget_month, budget_year } ou null
 }
 
 // Crée ou met à jour le budget d'un mois (set = upsert).

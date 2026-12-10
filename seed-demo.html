@@ -64,12 +64,18 @@
       const now = new Date();
       const year = now.getFullYear();
       const month = now.getMonth() + 1;
-      // Fabrique une date "AAAA-MM-JJ" pour un jour donné du mois courant.
-      const d = (jour) => `${year}-${String(month).padStart(2, "0")}-${String(jour).padStart(2, "0")}`;
+      // Date "AAAA-MM-JJ" d'il y a n jours, sans sortir du mois en cours
+      // ni dépasser aujourd'hui : les dépenses tombent toujours dans
+      // le mois affiché par le tableau de bord, quel que soit le jour.
+      const ilYa = (n) => {
+        const jour = Math.max(1, now.getDate() - n);
+        return `${year}-${String(month).padStart(2, "0")}-${String(jour).padStart(2, "0")}`;
+      };
       const stamp = firebase.firestore.FieldValue.serverTimestamp();
 
       try {
-        // --- Catégories ---
+        // --- Catégories : on réutilise celles qui existent déjà (même nom),
+        //     pour ne pas créer de doublons si on relance la page ---
         const cats = {
           alim: "Alimentation", transport: "Transport",
           loisirs: "Loisirs", logement: "Logement",
@@ -78,28 +84,37 @@
           alim: "#10b981", transport: "#f59e0b",
           loisirs: "#8b5cf6", logement: "#2563eb",
         };
+        const existantes = await db.collection("categories").where("userId", "==", uid).get();
+        const parNom = {};
+        existantes.docs.forEach((doc) => (parNom[doc.data().name.toLowerCase()] = doc.id));
+
         const catIds = {};
         for (const key of Object.keys(cats)) {
-          const ref = await db.collection("categories").add({
-            userId: uid, name: cats[key], color: colors[key], created_at: stamp,
-          });
-          catIds[key] = ref.id;
+          const dejaLa = parNom[cats[key].toLowerCase()];
+          if (dejaLa) {
+            catIds[key] = dejaLa;
+          } else {
+            const ref = await db.collection("categories").add({
+              userId: uid, name: cats[key], color: colors[key], created_at: stamp,
+            });
+            catIds[key] = ref.id;
+          }
         }
 
-        // --- Budget du mois en cours ---
+        // --- Budget du mois en cours (créé ou mis à jour) ---
         await db.collection("budgets").doc(`${uid}_${year}_${month}`).set({
           userId: uid, amount: 1200, budget_month: month, budget_year: year,
-        });
+        }, { merge: true });
 
-        // --- Dépenses ---
+        // --- Dépenses (datées des derniers jours du mois en cours) ---
         const depenses = [
-          { amount: 45.20, description: "Courses Carrefour", expense_date: d(21), category_id: catIds.alim, tags: ["courses", "promo"] },
-          { amount: 2.50, description: "Bus", expense_date: d(20), category_id: catIds.transport, tags: [] },
-          { amount: 12.00, description: "Cinéma", expense_date: d(19), category_id: catIds.loisirs, tags: [] },
-          { amount: 650.00, description: "Loyer", expense_date: d(2), category_id: catIds.logement, tags: [] },
-          { amount: 33.90, description: "Essence", expense_date: d(10), category_id: catIds.transport, tags: ["pro"] },
-          { amount: 18.40, description: "Boulangerie", expense_date: d(14), category_id: catIds.alim, tags: ["courses"] },
-          { amount: 59.99, description: "Abonnement salle de sport", expense_date: d(5), category_id: catIds.loisirs, tags: [] },
+          { amount: 650.00, description: "Loyer", expense_date: ilYa(9), category_id: catIds.logement, tags: [] },
+          { amount: 59.99, description: "Abonnement salle de sport", expense_date: ilYa(8), category_id: catIds.loisirs, tags: [] },
+          { amount: 33.90, description: "Essence", expense_date: ilYa(6), category_id: catIds.transport, tags: ["pro"] },
+          { amount: 18.40, description: "Boulangerie", expense_date: ilYa(4), category_id: catIds.alim, tags: ["courses"] },
+          { amount: 12.00, description: "Cinéma", expense_date: ilYa(2), category_id: catIds.loisirs, tags: [] },
+          { amount: 2.50, description: "Bus", expense_date: ilYa(1), category_id: catIds.transport, tags: [] },
+          { amount: 45.20, description: "Courses Carrefour", expense_date: ilYa(0), category_id: catIds.alim, tags: ["courses", "promo"] },
         ];
         for (const dep of depenses) {
           await db.collection("expenses").add({ userId: uid, created_at: stamp, ...dep });
