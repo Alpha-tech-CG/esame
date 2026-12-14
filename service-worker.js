@@ -4,7 +4,7 @@
    Stratégie :
    - Les fichiers de l'application (HTML, CSS, JS, icônes) sont
      mis en cache à l'installation => consultation hors ligne.
-   - Les appels à Supabase (API/Auth) passent toujours par le
+   - Les appels à Firebase (Firestore/Auth) passent toujours par le
      réseau : on ne met JAMAIS en cache les données privées
      ni les jetons d'authentification.
    ============================================================ */
@@ -93,7 +93,7 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
 
-  // On ne gère que les requêtes GET (pas les POST/PUT de Supabase).
+  // On ne gère que les requêtes GET (pas les POST/PUT vers Firebase).
   if (request.method !== "GET") {
     return;
   }

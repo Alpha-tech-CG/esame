@@ -1,185 +1,254 @@
-# 💰 BudgetShare
+# BudgetShare – Projet d'examen
 
-**BudgetShare** est une *Progressive Web App* (PWA) de gestion de budget
-personnel et partagé. Elle permet d'enregistrer ses dépenses, de les classer
-par catégories et tags, de définir un budget mensuel et de visualiser ses
-finances à travers des graphiques filtrables.
-
-Application réalisée en **HTML / CSS / JavaScript (ES6+)** avec **Firebase**
-(Firestore + Authentication) et **Chart.js** (graphiques). Aucun serveur à
-développer : le front-end communique directement avec Firebase.
+> Application web (PWA) de gestion de budget personnel et partagé.
+> Projet réalisé dans le cadre de l'examen de développement web.
 
 ---
 
-## ✨ Fonctionnalités
+## 1. Présentation du projet
 
-- Inscription / connexion / déconnexion (Firebase Authentication)
-- Ajout, modification et suppression de dépenses
-- Catégories personnalisées (avec couleur) et tags multiples
-- Budget mensuel + calcul automatique du montant restant
-- Filtres par date, catégorie et tag
-- Statistiques : total, répartition par catégorie, évolution quotidienne
-- Graphiques (camembert + courbe) avec Chart.js
-- Design épuré et responsive (police Geist, icônes Lucide, barre d'onglets
-  flottante sur mobile)
-- Installable comme application (PWA) et **consultable hors ligne** grâce à la
-  persistance intégrée de Firestore
-- **Bannière « Installer BudgetShare »** qui apparaît puis disparaît toute seule
-  (bouton d'installation sur Android/ordinateur, explication sur iPhone)
+### Le contexte
 
-**Fonctionnalités avancées**
+Pour l'examen, il fallait réaliser une application web complète avec une
+base de données, une authentification et une partie « métier ».
+J'ai choisi de faire une application de **gestion de budget**, parce que
+c'est un problème concret : savoir combien on a dépensé dans le mois, dans
+quelle catégorie, et combien il reste.
 
-- **Budget par catégorie** (page Budgets) avec barres de progression
-- **Alertes** à 80 % et en cas de dépassement, + notifications du navigateur
-- **Export CSV** de la liste de dépenses filtrée
-- **Groupes** : membres ajoutés par e-mail, dépenses partagées en **parts
-  égales** ou **personnalisées**, soldes « qui doit combien » et filtre par membre
+J'ai ajouté une partie **partagée** (les groupes) parce que c'est un cas
+très courant entre colocataires ou entre amis en voyage : qui a payé quoi,
+et qui doit combien à qui.
 
----
+### L'objectif
 
-## 🗂 Structure du projet
+- Enregistrer ses dépenses rapidement (même depuis le téléphone).
+- Les classer par **catégories** et **tags**.
+- Fixer un **budget mensuel** et voir en direct ce qu'il reste.
+- Visualiser ses dépenses avec des **graphiques**.
+- Partager des dépenses dans un **groupe**.
+- Pouvoir **installer** l'application et la consulter **hors ligne**.
+
+La règle principale de l'application est simple :
 
 ```
-budgetshare-pwa/
-├─ index.html          # point d'entrée (redirige selon la connexion)
-├─ login.html          # connexion / inscription
-├─ dashboard.html      # tableau de bord (budget + dernières dépenses)
-├─ expenses.html       # liste, ajout, modification, filtres
-├─ budgets.html        # budget du mois, budgets par catégorie, alertes
-├─ groups.html         # groupes et dépenses partagées
-├─ stats.html          # statistiques et graphiques
-├─ seed-demo.html      # insertion des données de démonstration
-├─ css/                # reset, styles, responsive, dashboard
-├─ js/                 # config, auth, expenses, categories, tags,
-│                      # budget, stats, charts, filters, utils, dashboard
-├─ img/                # fond décoratif du tableau de bord (contours.svg)
-├─ icons/              # icônes PWA (192 et 512)
-├─ manifest.json       # manifeste PWA
-├─ service-worker.js   # cache / mode hors ligne
-└─ firestore.rules     # règles de sécurité Firestore
+budget restant = budget du mois - total des dépenses du mois
 ```
 
 ---
 
-## 🚀 Installation et lancement
+## 2. Fonctionnalités
 
-### 1. Créer le projet Firebase
+### Fonctionnalités de base
 
-1. Va sur [console.firebase.google.com](https://console.firebase.google.com).
-2. **Ajouter un projet**, donne un nom (ex. `budgetshare`), tu peux désactiver
-   Google Analytics. Attends la création.
+| Fonctionnalité | Page |
+|---|---|
+| Inscription, connexion, déconnexion | `login.html` |
+| Ajouter / modifier / supprimer une dépense | `expenses.html` |
+| Catégories personnalisées (nom + couleur) | `expenses.html`, `budgets.html` |
+| Tags multiples sur une dépense | `expenses.html` |
+| Filtres par date, catégorie et tag | `expenses.html` |
+| Budget mensuel et montant restant | `dashboard.html` |
+| Statistiques et graphiques (camembert + courbe) | `stats.html` |
 
-### 2. Activer l'authentification
+### Fonctionnalités en plus
 
-1. Menu **Build → Authentication → Get started**.
-2. Onglet **Sign-in method** → active **Adresse e-mail/Mot de passe** → Enregistrer.
+- **Budget par catégorie** avec barres de progression.
+- **Alertes** à 80 % du budget et en cas de dépassement (+ notifications du
+  navigateur si l'utilisateur les autorise).
+- **Ajout rapide** depuis le tableau de bord.
+- **Export CSV** de la liste des dépenses filtrées (ouvrable dans Excel).
+- **Groupes** : on ajoute des membres par e-mail, on partage une dépense en
+  **parts égales** ou **personnalisées**, et l'application calcule les soldes
+  (qui doit combien).
+- **PWA** : installable sur l'écran d'accueil, avec une bannière
+  « Installer BudgetShare » (sur iPhone, une explication s'affiche à la place
+  car Safari ne propose pas le bouton d'installation automatique).
+- **Mode hors ligne** grâce au service worker et à la persistance de Firestore.
+- Interface **responsive** (barre latérale sur ordinateur, bandeau sur mobile).
 
-### 3. Créer la base Firestore
+---
 
-1. Menu **Build → Firestore Database → Créer une base de données**.
-2. Choisis un emplacement (Europe), démarre en **mode production**.
-3. Onglet **Règles (Rules)** → remplace tout par le contenu de
-   `firestore.rules` → **Publier**.
+## 3. Technologies utilisées
 
-### 4. Connecter l'application à Firebase
+| Outil | Pourquoi je l'ai choisi |
+|---|---|
+| **HTML / CSS / JavaScript (ES6+)** | Pas de framework : je voulais bien maîtriser les bases (DOM, événements, `async/await`). |
+| **Firebase Authentication** | Gère les comptes et les mots de passe de façon sécurisée, sans écrire de serveur. |
+| **Cloud Firestore** | Base de données NoSQL en temps réel, accessible directement depuis le navigateur. |
+| **Chart.js** | Bibliothèque simple pour faire des graphiques. |
+| **Lucide** et **Geist** | Icônes et police, pour avoir une interface propre. |
+| **Manifest + Service Worker** | Pour transformer le site en PWA installable et hors ligne. |
 
-1. Dans la Console : ⚙ **Paramètres du projet** → onglet **Général**.
-2. Section **Vos applications** → icône **Web `</>`** → enregistre une app
-   (coche *aussi* l'hébergement si tu veux, sinon non).
-3. Firebase affiche un objet `firebaseConfig`. Copie ses valeurs dans
-   `js/config.js` :
+Il n'y a **pas de back-end à développer** : le front-end parle directement à
+Firebase. La sécurité est gérée par les **règles Firestore**
+(`firestore.rules`), qui sont vérifiées côté serveur par Firebase.
 
-```js
-const firebaseConfig = {
-  apiKey: "…",
-  authDomain: "ton-projet.firebaseapp.com",
-  projectId: "ton-projet",
-  storageBucket: "ton-projet.appspot.com",
-  messagingSenderId: "…",
-  appId: "…",
-};
+---
+
+## 4. Organisation du code
+
+```
+├─ index.html          → redirige vers login ou dashboard selon la connexion
+├─ login.html          → connexion / inscription
+├─ dashboard.html      → tableau de bord (résumé du mois, dernières dépenses)
+├─ expenses.html       → liste des dépenses, ajout, modification, filtres
+├─ budgets.html        → budget du mois, budgets par catégorie, alertes
+├─ groups.html         → groupes et dépenses partagées
+├─ stats.html          → statistiques et graphiques
+├─ seed-demo.html      → page pour insérer des données de démonstration
+│
+├─ css/
+│   ├─ reset.css       → remise à zéro des styles du navigateur
+│   ├─ styles.css      → styles communs (barre latérale, formulaires, boutons)
+│   ├─ dashboard.css   → styles propres au tableau de bord
+│   └─ responsive.css  → adaptations mobile / tablette
+│
+├─ js/
+│   ├─ config.js       → connexion à Firebase
+│   ├─ auth.js         → inscription, connexion, messages d'erreur en français
+│   ├─ utils.js        → fonctions utiles partout (formatage, déconnexion…)
+│   ├─ expenses.js     → CRUD des dépenses
+│   ├─ categories.js   → CRUD des catégories
+│   ├─ tags.js         → gestion des tags
+│   ├─ filters.js      → lecture et application des filtres
+│   ├─ budget.js       → budget mensuel et budgets par catégorie (données)
+│   ├─ budgets.js      → affichage de la page Budgets
+│   ├─ alerts.js       → calcul des alertes + notifications
+│   ├─ dashboard.js    → logique du tableau de bord
+│   ├─ stats.js        → calculs des statistiques
+│   ├─ charts.js       → création des graphiques Chart.js
+│   ├─ groups.js       → groupes, parts, soldes
+│   ├─ export.js       → export CSV
+│   └─ install.js      → bannière d'installation de la PWA
+│
+├─ icons/              → icônes de l'application (192 et 512 px)
+├─ img/                → image de fond du tableau de bord
+├─ manifest.json       → description de la PWA (nom, icônes, couleurs)
+├─ service-worker.js   → mise en cache pour le mode hors ligne
+└─ firestore.rules     → règles de sécurité de la base de données
 ```
 
-> Ces clés sont **publiques** par conception : elles identifient le projet côté
-> web. La vraie sécurité repose sur les **règles Firestore** (`firestore.rules`),
-> qui s'appliquent côté serveur : chaque utilisateur ne voit que ses données.
+J'ai séparé les fichiers JS par **thème** (un fichier = une partie de
+l'application) pour que le code soit plus facile à relire et à corriger.
 
-### 5. Lancer l'application en local
+---
 
-Une PWA doit être servie par un serveur HTTP (pas en ouvrant le fichier
-directement). Au choix :
+## 5. Base de données (Firestore)
+
+Firestore est une base **NoSQL** : on n'a pas de tables avec des jointures,
+mais des **collections** de **documents**.
+
+| Collection | Contenu |
+|---|---|
+| `users` | Profil de l'utilisateur (nom complet) |
+| `categories` | Catégories (nom, couleur, propriétaire) |
+| `expenses` | Dépenses (montant, date, description, `categoryId`, `tags[]`) |
+| `budgets` | Budget mensuel – id du document : `uid_année_mois` |
+| `category_budgets` | Limite par catégorie – id : `uid_idCatégorie` |
+| `groups` | Groupes (nom, propriétaire, `memberIds`, membres) |
+| `groups/{id}/expenses` | Dépenses partagées (payeur, part de chaque membre) |
+| `userLookup` | Correspondance e-mail → compte, pour ajouter un membre |
+
+**Choix que j'ai faits :**
+
+- Les **tags** sont stockés directement dans la dépense sous forme de tableau.
+  En NoSQL c'est plus simple qu'une table de liaison comme en SQL.
+- L'id d'un budget est construit avec `uid_année_mois`, comme ça il y a
+  forcément **un seul budget par mois** et par utilisateur.
+- Les dépenses d'un groupe sont dans une **sous-collection** du groupe.
+
+### Sécurité
+
+Les clés Firebase dans `js/config.js` sont **publiques** (c'est normal pour
+une application web, elles servent juste à identifier le projet).
+Ce qui protège les données, ce sont les **règles** dans `firestore.rules` :
+
+- un utilisateur ne peut lire et modifier **que ses propres** dépenses,
+  catégories et budgets ;
+- seuls les **membres d'un groupe** peuvent voir ses dépenses partagées.
+
+---
+
+## 6. Difficultés rencontrées
+
+- **Tableau de bord bloqué au début du mois** : quand le budget du mois
+  n'existait pas encore, la lecture du document était refusée par les règles
+  Firestore et toute la page plantait. J'ai corrigé en cherchant le budget
+  parmi les budgets de l'utilisateur au lieu de lire directement le document.
+- **Installation sur iPhone** : l'événement `beforeinstallprompt` n'existe
+  pas sur Safari. J'ai donc affiché un message d'explication
+  (Partager → Sur l'écran d'accueil) à la place du bouton.
+- **Mise à jour du cache** : après une modification, l'ancienne version
+  restait affichée. Il faut changer le numéro de version du cache dans
+  `service-worker.js` pour forcer la mise à jour.
+- **Affichage mobile** : il y avait un débordement horizontal sur petit
+  écran, que j'ai dû corriger.
+- **Suppression d'une catégorie** : il fallait décider quoi faire des
+  dépenses liées. Elles passent en « Sans catégorie » et la limite de
+  budget associée est supprimée.
+
+---
+
+## 7. Installation et lancement
+
+### Prérequis
+
+- Un navigateur récent (Chrome, Edge, Firefox ou Safari).
+- Un petit serveur local (Python, Node ou l'extension Live Server de VS Code).
+- Un projet Firebase si on veut utiliser sa propre base.
+
+### Étape 1 – Configurer Firebase (si on veut son propre projet)
+
+1. Créer un projet sur [console.firebase.google.com](https://console.firebase.google.com).
+2. **Authentication** → *Sign-in method* → activer **E-mail / Mot de passe**.
+3. **Firestore Database** → créer la base (emplacement Europe, mode production).
+4. Onglet **Règles** → coller le contenu de `firestore.rules` → **Publier**.
+5. **Paramètres du projet** → *Vos applications* → icône Web `</>` →
+   copier l'objet `firebaseConfig` dans `js/config.js`.
+
+### Étape 2 – Lancer en local
+
+Une PWA doit être servie en HTTP (ouvrir le fichier directement ne marche
+pas pour le service worker) :
 
 ```bash
 python -m http.server 5500
 # ou
 npx serve .
-# ou l'extension « Live Server » de VS Code
 ```
 
-Puis ouvre **http://localhost:5500**.
+Puis ouvrir **http://localhost:5500**.
 
-### 6. (Optionnel) Données de démonstration
+### Étape 3 – Données de démonstration (optionnel)
 
-1. Crée un compte et connecte-toi dans l'application.
-2. Ouvre **http://localhost:5500/seed-demo.html** et clique sur
+1. Créer un compte et se connecter.
+2. Ouvrir **http://localhost:5500/seed-demo.html** et cliquer sur
    **Insérer les données de démonstration**.
 
----
+### Déploiement
 
-## 📱 Installer la PWA sur téléphone
-
-1. Déploie l'application (voir ci-dessous) pour avoir une URL en HTTPS.
-2. Ouvre l'URL dans Chrome / Safari / Edge sur le téléphone.
-3. Menu du navigateur → **Ajouter à l'écran d'accueil**.
-
----
-
-## ☁️ Déploiement
-
-Le projet est 100 % statique : il se déploie tel quel sur **Firebase Hosting**,
-**GitHub Pages**, **Netlify** ou **Vercel**.
-
-- **Firebase Hosting** : `npm i -g firebase-tools`, puis `firebase login`,
-  `firebase init hosting` (dossier public = ce dossier), `firebase deploy`.
-- **Netlify / Vercel** : glisse le dossier ou connecte le dépôt GitHub.
-- **GitHub Pages** : pousse le code, **Settings → Pages**.
-
-> ⚠️ Dans la Console Firebase → **Authentication → Settings → Authorized
-> domains**, ajoute le domaine de ton site déployé (et `localhost` y est déjà).
+Le projet est entièrement statique, il peut être mis en ligne sur
+**Firebase Hosting**, **GitHub Pages**, **Netlify** ou **Vercel**.
+Il faut ensuite ajouter le domaine du site dans Firebase :
+*Authentication → Settings → Authorized domains*.
 
 ---
 
-## 🧱 Modèle de données (Firestore, NoSQL)
+## 8. Améliorations possibles
 
-| Collection | Rôle |
-|---|---|
-| `users` | Profil lié au compte (nom complet) |
-| `categories` | Catégories (nom + couleur) |
-| `expenses` | Dépenses (montant, date, description, categoryId, **tags[]**) |
-| `budgets` | Budget mensuel (id = `uid_année_mois`) |
-| `category_budgets` | Budget mensuel par catégorie (id = `uid_idCatégorie`) |
-| `groups` | Groupes : nom, propriétaire, `memberIds`, membres |
-| `groups/{id}/expenses` | Dépenses partagées : payeur, parts de chaque membre |
-| `userLookup` | Annuaire e-mail → compte, pour ajouter un membre |
-
-> ⚠️ Après une mise à jour du code, **republie `firestore.rules`** dans la
-> console Firebase : les nouvelles collections ont besoin de leurs règles.
-
-> Les **tags** sont stockés directement dans chaque dépense (tableau), il n'y a
-> donc pas de collection de liaison.
-
-**Règle métier principale :** `budget restant = budget - total des dépenses`.
+- Dépenses **récurrentes** (loyer, abonnements) ajoutées automatiquement.
+- **Comparaison** entre deux mois dans les statistiques.
+- **Remboursements** dans les groupes (marquer une dette comme réglée).
+- Mode **sombre**.
+- **Tests automatisés** sur les fonctions de calcul (budget, parts, soldes).
 
 ---
 
-## 🔐 Compte de démonstration
+## 9. Ce que j'ai appris
 
-- **E-mail :** celui que tu créeras dans l'application
-- **Mot de passe :** celui que tu auras choisi (6 caractères min.)
-
----
-
-## 🛠 Technologies
-
-HTML5 · CSS3 · JavaScript ES6+ · Firebase (Firestore + Authentication) ·
-Chart.js · Lucide (icônes) · Geist (police) · Manifest + Service Worker (PWA)
+- Utiliser une base **NoSQL** et réfléchir à la structure des données
+  différemment d'une base SQL.
+- Sécuriser une application **sans back-end** grâce aux règles Firestore.
+- Le fonctionnement d'une **PWA** (manifest, service worker, cache).
+- Organiser un projet JavaScript en plusieurs fichiers.
+- Rendre une interface **responsive** et utilisable sur téléphone.
